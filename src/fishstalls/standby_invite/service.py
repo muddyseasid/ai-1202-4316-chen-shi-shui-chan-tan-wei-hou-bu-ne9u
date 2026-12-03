@@ -22,8 +22,8 @@ def guard(connection, owner, request, message):
     raise Problem('REQUEST_ID_CONFLICT','request',409)
 
 
-def issue(connection, original, owner, stamp, frame, terms, retrieval, policy):
-    response = render(frame,terms,retrieval,policy).summary()
+def issue(connection, original, owner, stamp, frame, terms, retrieval, policy, page=None):
+    response = render(frame,terms,retrieval,policy,page).summary()
     response_text = stable(response)
     if original is None:
         connection.execute('''INSERT INTO served_requests(owner,request_id,input_stamp,edition,signal_head,question,response)

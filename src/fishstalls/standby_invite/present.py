@@ -1,5 +1,9 @@
 from collections import Counter
+from dataclasses import asdict
 from itertools import islice
+
+from .contracts import Receipt
+from ..primitives import Problem
 
 
 def project_rows(source, cap):
@@ -10,11 +14,16 @@ def project_rows(source, cap):
                    until=material['closes'],sources=list(context.routes),matched=list(context.overlap))
 
 
-def compile_result(frame, query, retrieved, decided):
+def compile_result(frame, query, retrieved, decided, page_keys=None):
     count = Counter(entry.eligible for entry in (*decided.allowed,*decided.withheld))
     if sum(count.values()) != len(retrieved.hits):
         raise RuntimeError('unaccounted result in ranking projection')
-    rendered = list(project_rows(decided.allowed,frame.size))
+    if page_keys is None:
+        projected_decisions = decided.allowed
+    else:
+        positioned = {entry.hit.row['key']: entry for entry in decided.allowed}
+        projected_decisions = (positioned[stall] for stall in page_keys if stall in positioned)
+    rendered = list(project_rows(projected_decisions,frame.size))
     contribution = Counter(term for record in rendered for term in record['matched'])
     attribution = Counter(discard.reason for discard in decided.withheld)
     rates = {term: int(contribution[term]>0) for term in query.positive}
@@ -23,17 +32,11 @@ def compile_result(frame, query, retrieved, decided):
     return rendered,attribution,output
 
 
-from collections import Counter
-from dataclasses import asdict
-
-from .contracts import Receipt
-from ..primitives import Problem
-
-
-def render(frame, terms, retrieval, policy):
+def render(frame, terms, retrieval, policy, page=None):
     if terms.edition != policy.edition or retrieval.edition != terms.edition:
         raise Problem('RECEIPT_VERSION_MISMATCH', status=409)
-    entries, reasons, metrics = compile_result(frame, terms, retrieval, policy)
+    page_keys = None if page is None else page['keys']
+    entries, reasons, metrics = compile_result(frame, terms, retrieval, policy, page_keys)
     receipt = {'status':'matched' if entries else 'insufficient_evidence', 'operation':'match-stall',
                'rows':entries, 'metrics':metrics, 'filters':dict(sorted(reasons.items())),
                'query':{'effective':terms.changed,'follows_context':terms.carried,
@@ -41,6 +44,10 @@ def render(frame, terms, retrieval, policy):
                'business_checks':policy.review,'retrieval_paths':retrieval.route_counts, 'versions':{'terms':terms.edition,'index':retrieval.edition,
                    'policy':policy.edition,'receipt':policy.edition},
                'business_result':operational_view(entries,reasons,terms), 'seller_invites': seller_invites(entries,metrics)}
+    if page is not None:
+        receipt['paging'] = {'chain': page['chain'], 'page': page['number'], 'page_size': frame.size,
+                             'exhausted': page['exhausted'], 'offered_total': page['offered_total'],
+                             'newly_recalled': page['newly_recalled'], 'next': None if page['exhausted'] else page['chain']}
     return Receipt(policy.edition, terms.stamp, policy.signal_head, frame.request, receipt)
 
 

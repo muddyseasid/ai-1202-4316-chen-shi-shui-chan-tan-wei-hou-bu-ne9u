@@ -18,6 +18,14 @@ def fit_time(stall, request, occupied):
     return (first, first+needed) if first+needed <= last else None
 
 
+def booking_available(stall, requirements, signal):
+    """A stall whose reservations fill every usable slot leaves recall entirely."""
+    occupied = signal.reservations if signal is not None else ()
+    if not occupied:
+        return True
+    return fit_time(stall, requirements, occupied) is not None
+
+
 def evaluate(hits, seller, frame, states, intent):
     if seller.start >= seller.end or seller.start < frame.at:
         raise Problem('VENDOR_INTERVAL_INVALID')

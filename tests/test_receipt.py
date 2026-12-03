@@ -28,7 +28,9 @@ class TestReceipt(Workspace):
         normal=self.case['normal']
         one=self.desk.lookup(normal,self.reader)
         mixed=self.desk.lookup_many({'queries':[{**normal,'query':'unexpectedword '*12,'request':'not-in-domain'},normal]},self.reader)
-        self.assertEqual(mixed['decisions'][1],one)
+        def without_paging(receipt):
+            return {key:value for key,value in receipt.items() if key!='paging'}
+        self.assertEqual(without_paging(mixed['decisions'][1]),without_paging(one))
         self.assertEqual(mixed['decisions'][0]['rows'],[])
 
     def test_revision_invalidates_every_stage_and_returns_from_new_process(self):

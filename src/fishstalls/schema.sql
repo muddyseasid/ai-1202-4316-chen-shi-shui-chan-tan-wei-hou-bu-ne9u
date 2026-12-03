@@ -38,5 +38,23 @@ CREATE TABLE IF NOT EXISTS served_requests (
     response TEXT NOT NULL,
     PRIMARY KEY(owner, request_id)
 );
-PRAGMA user_version=1;
+CREATE TABLE IF NOT EXISTS invite_chains (
+    chain_id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    question TEXT NOT NULL,
+    facts_stamp TEXT NOT NULL,
+    page_count INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    cursor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS invite_links (
+    owner TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    chain_id TEXT,
+    prior_cursor TEXT,
+    issued_page TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY(owner, request_id)
+);
+PRAGMA user_version=2;
 COMMIT;

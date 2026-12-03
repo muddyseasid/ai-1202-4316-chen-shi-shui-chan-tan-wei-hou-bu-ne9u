@@ -3,7 +3,7 @@ from pathlib import Path
 import sqlite3
 
 
-SCHEMA = SCHEMA_VERSION = 1
+SCHEMA = SCHEMA_VERSION = 2
 SCHEMA_PATH = Path(__file__).with_name('schema.sql')
 
 

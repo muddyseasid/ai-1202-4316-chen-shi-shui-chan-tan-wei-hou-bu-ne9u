@@ -48,11 +48,14 @@ class TestDecision(Workspace):
         before,_=self.choose()
         for event in self.case['after']:
             self.desk.update(event)
-        after,_=self.choose(at=self.at+90)
+        after,after_evidence=self.choose(at=self.at+90)
+        # A stall whose reservations fill the usable window leaves multi-route
+        # recall and the invitation ranking immediately instead of being withheld.
+        self.assertNotIn('desk-a',{hit.row['key'] for hit in after_evidence.hits})
+        self.assertNotIn('desk-a',{entry.hit.row['key'] for entry in (*after.allowed,*after.withheld)})
         evidence = [(r.hit.row['key'],r.reason,r.details) for r in after.allowed]
         previous = [(r.hit.row['key'],r.reason,r.details) for r in before.allowed]
         self.assertNotEqual(evidence,previous)
-        self.assertIn('ADJACENT_CLEANING_WINDOW_OVERLAP', {entry.reason for entry in after.withheld})
 
     def test_each_candidate_has_exactly_one_disposition(self):
         self.install_catalog()

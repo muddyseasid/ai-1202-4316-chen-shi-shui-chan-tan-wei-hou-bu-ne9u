@@ -13,6 +13,7 @@
 | M5 | 业务裁决 | 把候选裁决为可接受或排除，记录业务依据和必要的数值。 | `src/fishstalls/mutual_offer/service.py`、`src/fishstalls/mutual_offer/offer_rules.py` | `tests/test_policy.py` |
 | M6 | 线上事件 | 把停用、授权、观测和预约事件绑定在对象修订与生效时刻上。 | `src/fishstalls/host_acceptance/service.py`、`src/fishstalls/host_acceptance/fold.py` | `tests/test_events.py` |
 | M7 | 响应记录 | 记载查询序号与裁决，产生可对账的结果及操作证据。 | `src/fishstalls/standby_invite/service.py`、`src/fishstalls/standby_invite/present.py` | `tests/test_receipt.py` |
+| M8 | 翻页邀约链 | 持久化每页游标，按冻结积压队列与新召回车道交替出页，保证无重无漏。 | `src/fishstalls/standby_invite/paging.py`、`src/fishstalls/standby_invite/paging_contracts.py` | `tests/test_paging.py` |
 
 ## 运行约束与回归验证
 
@@ -28,5 +29,8 @@
 | TRAP-50 | 两条召回路径分数级差过大 | 采用秩融合，缩放后排序一致 | `src/fishstalls/stall_neighborhood/postings.py` | `tests/test_recall.py::TestRecall::test_rank_fusion_is_invariant_under_channel_scaling` |
 | TRAP-53 | 同批次其余请求有不同长度 | 按请求独立构造和裁决候选 | `src/fishstalls/standby_invite/service.py` | `tests/test_receipt.py::TestReceipt::test_mixed_batch_matches_single_request` |
 | TRAP-54 | 词典更新时旧检索条目被复用 | 联动更新各阶段版本与输入指纹 | `src/fishstalls/market_sessions/service.py` | `tests/test_receipt.py::TestReceipt::test_revision_invalidates_every_stage_and_returns_from_new_process` |
+| TRAP-61 | 实时重排把靠前的摊位一直压后 | 冻结开链时的积压队列，与新召回车道交替出页 | `src/fishstalls/standby_invite/paging.py` | `tests/test_paging.py::TestInvitePaging::test_backlog_stall_is_not_starved_by_arrivals` |
+| TRAP-62 | 翻页重复推送同一摊号 | 游标累计 `offered`，召回前剔除并以冻结书签重试 | `src/fishstalls/standby_invite/paging.py` | `tests/test_paging.py::TestInvitePaging::test_pages_never_repeat_an_offered_stall_and_drain_without_gaps` |
+| TRAP-63 | 封档或预订占满后摊位仍被邀约 | 进入倒排集合前按实时信号与可用时段剔除 | `src/fishstalls/stall_neighborhood/service.py`、`src/fishstalls/mutual_offer/offer_rules.py` | `tests/test_paging.py::TestInvitePaging::test_fully_booked_stall_leaves_recall_then_returns_after_reschedule` |
 
 变动的完整示例在 `sample_data/stall-openings.json`。依次执行登记、发布、正常查询、线上事件、退化查询、增量发布及回滚，由 `demo` 在独立台账重放。
